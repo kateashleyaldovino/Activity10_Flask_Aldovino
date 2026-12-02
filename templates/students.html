@@ -1,0 +1,55 @@
+
+{% extends 'base.html' %}
+
+{% block content %}
+
+<h2>Student Management Dashboard</h2>
+
+<h3>Welcome, {{ current_user.email }}!</h3>
+
+<p>Your Role: {{ current_user.role }}</p>
+
+{% if current_user.role == 'admin' %}
+
+    <h3>Add New Student</h3>
+
+    <form method="POST" action="{{ url_for('add_student') }}">
+        <input type="text" name="name" placeholder="Full Name" required>
+        <input type="email" name="email" placeholder="Email" required>
+        <button type="submit">Add Student</button>
+    </form>
+
+{% endif %}
+
+<h3>Student List</h3>
+
+<p>Total Students: {{ students|length }}</p>
+
+<ul>
+    {% for student in students %}
+        <li>
+            <strong>{{ student.full_name }}</strong>
+            ({{ student.email }})
+
+            {% if current_user.role == 'admin' %}
+                <a href="{{ url_for('delete_student', id=student.id) }}">
+                    Delete
+                </a>
+            {% endif %}
+        </li>
+    {% else %}
+        <li>No students found.</li>
+    {% endfor %}
+</ul>
+<hr>
+
+<h3>My Account</h3>
+
+<a href="{{ url_for('profile') }}">Manage My Profile</a>
+
+<br><br>
+
+<a href="{{ url_for('logout') }}">Logout</a>
+
+
+{% endblock %}
