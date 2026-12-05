@@ -108,6 +108,42 @@
 
     <div id="modelChart" style="width:100%; height:450px;"></div>
 
+    <hr>
+
+<!-- ANIMATION 1: REQUEST LATENCY -->
+
+<h3>Request Latency Animation</h3>
+
+<p>Watch how request latency changes as more requests are revealed.</p>
+
+<div>
+    <button onclick="playLatencyAnimation()">Play</button>
+    <button onclick="pauseLatencyAnimation()">Pause</button>
+    <button onclick="resetLatencyAnimation()">Reset</button>
+</div>
+
+<div id="latencyAnimationChart"
+     style="width:100%; height:450px;">
+</div>
+
+<hr>
+
+<!-- ANIMATION 2: MODEL PERFORMANCE -->
+
+<h3>Model Performance Animation</h3>
+
+<p>Watch the average latency comparison between AI models.</p>
+
+<div>
+    <button onclick="playModelAnimation()">Play</button>
+    <button onclick="pauseModelAnimation()">Pause</button>
+    <button onclick="resetModelAnimation()">Reset</button>
+</div>
+
+<div id="modelAnimationChart"
+     style="width:100%; height:450px;">
+</div>
+
 </div>
 
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
@@ -136,6 +172,10 @@ async function loadResearchData() {
         }
 
         const stats = data.statistics;
+
+        // Prepare both animations using filtered API data
+prepareLatencyAnimation(data);
+prepareModelAnimation(data);
 
         // Update statistics
 
@@ -244,6 +284,246 @@ async function loadResearchData() {
     }
 
 }
+
+
+// ==========================================
+// ANIMATION VARIABLES
+// ==========================================
+
+let latencyTimer = null;
+let modelTimer = null;
+
+let latencyIndex = 0;
+let modelIndex = 0;
+
+let latencyAnimationData = [];
+let modelAnimationData = [];
+
+const animationSpeed = 100;
+
+
+// ==========================================
+// ANIMATION 1: REQUEST LATENCY
+// ==========================================
+
+function prepareLatencyAnimation(data) {
+
+    pauseLatencyAnimation();
+
+    latencyAnimationData = data.chart_data.request_duration.map(
+        (value, index) => ({
+            request: index + 1,
+            latency: value
+        })
+    );
+
+    latencyIndex = 0;
+
+    Plotly.react(
+        'latencyAnimationChart',
+        [{
+            x: [],
+            y: [],
+            mode: 'lines+markers',
+            type: 'scatter',
+            name: 'Request Latency',
+            line: {
+                color: '#315b91',
+                width: 2
+            }
+        }],
+        {
+            title: 'Request Latency Playback',
+            xaxis: {
+                title: 'Request Number'
+            },
+            yaxis: {
+                title: 'Latency (ms)',
+                rangemode: 'tozero'
+            }
+        },
+        { responsive: true }
+    );
+}
+
+
+function playLatencyAnimation() {
+
+    if (!latencyAnimationData.length) {
+        return;
+    }
+
+    if (latencyIndex >= latencyAnimationData.length) {
+        latencyIndex = 0;
+    }
+
+    if (latencyTimer !== null) {
+        return;
+    }
+
+    latencyTimer = setInterval(() => {
+
+        const current = latencyAnimationData[latencyIndex];
+
+        Plotly.extendTraces(
+            'latencyAnimationChart',
+            {
+                x: [[current.request]],
+                y: [[current.latency]]
+            },
+            [0],
+            1000
+        );
+
+        latencyIndex++;
+
+        if (latencyIndex >= latencyAnimationData.length) {
+            pauseLatencyAnimation();
+        }
+
+    }, animationSpeed);
+}
+
+
+function pauseLatencyAnimation() {
+
+    if (latencyTimer !== null) {
+        clearInterval(latencyTimer);
+        latencyTimer = null;
+    }
+}
+
+
+function resetLatencyAnimation() {
+
+    pauseLatencyAnimation();
+
+    latencyIndex = 0;
+
+    if (latencyAnimationData.length) {
+        prepareLatencyAnimation({
+            chart_data: {
+                request_duration: latencyAnimationData.map(
+                    item => item.latency
+                )
+            }
+        });
+    }
+}
+
+
+// ==========================================
+// ANIMATION 2: MODEL PERFORMANCE RACE
+// ==========================================
+
+function prepareModelAnimation(data) {
+
+    pauseModelAnimation();
+
+    modelAnimationData = data.model_comparison.models.map(
+        (model, index) => ({
+            model: model,
+            average: data.model_comparison.average[index]
+        })
+    );
+
+    modelIndex = 0;
+
+    Plotly.react(
+        'modelAnimationChart',
+        [{
+            x: [],
+            y: [],
+            type: 'bar',
+            orientation: 'h',
+            name: 'Average Latency',
+            marker: {
+                color: '#4c8b78'
+            }
+        }],
+        {
+            title: 'Model Performance Race',
+            xaxis: {
+                title: 'Average Latency (ms)'
+            },
+            yaxis: {
+                title: 'AI Model'
+            }
+        },
+        { responsive: true }
+    );
+}
+
+
+function playModelAnimation() {
+
+    if (!modelAnimationData.length) {
+        return;
+    }
+
+    if (modelIndex >= modelAnimationData.length) {
+        modelIndex = 0;
+    }
+
+    if (modelTimer !== null) {
+        return;
+    }
+
+    modelTimer = setInterval(() => {
+
+        const current = modelAnimationData[modelIndex];
+
+        Plotly.extendTraces(
+            'modelAnimationChart',
+            {
+                x: [[current.average]],
+                y: [[current.model]]
+            },
+            [0],
+            100
+        );
+
+        modelIndex++;
+
+        if (modelIndex >= modelAnimationData.length) {
+            pauseModelAnimation();
+        }
+
+    }, 800);
+}
+
+
+function pauseModelAnimation() {
+
+    if (modelTimer !== null) {
+        clearInterval(modelTimer);
+        modelTimer = null;
+    }
+}
+
+
+function resetModelAnimation() {
+
+    pauseModelAnimation();
+
+    modelIndex = 0;
+
+    if (modelAnimationData.length) {
+
+        prepareModelAnimation({
+            model_comparison: {
+                models: modelAnimationData.map(
+                    item => item.model
+                ),
+                average: modelAnimationData.map(
+                    item => item.average
+                )
+            }
+        });
+
+    }
+}
+
 
 document.addEventListener('DOMContentLoaded', loadResearchData);
 
