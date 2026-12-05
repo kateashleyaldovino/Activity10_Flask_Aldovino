@@ -1,0 +1,314 @@
+
+{% extends 'base.html' %}
+
+{% block content %}
+
+<div class="research-container">
+
+    <h2>Latency Spike Investigation</h2>
+
+    <p>
+        AIP-01 | Individual LLM Request Analysis
+    </p>
+
+    <hr>
+
+    <!-- FILTERS -->
+
+    <h3>Search and Filter Records</h3>
+
+    <div class="filter-container">
+
+        <div>
+            <label>Search Session ID</label>
+            <input
+                type="text"
+                id="searchFilter"
+                placeholder="Enter Session ID"
+            >
+        </div>
+
+        <div>
+            <label>AI Model</label>
+            <select id="modelFilter">
+                <option value="All">All Models</option>
+                {% for model in models %}
+                <option value="{{ model }}">{{ model }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div>
+            <label>Provider</label>
+            <select id="providerFilter">
+                <option value="All">All Providers</option>
+                {% for provider in providers %}
+                <option value="{{ provider }}">{{ provider }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div>
+            <label>Spike Status</label>
+            <select id="spikeFilter">
+                <option value="All">All Records</option>
+                <option value="Yes">Latency Spikes</option>
+                <option value="No">Non-Spike Records</option>
+            </select>
+        </div>
+
+        <div>
+            <label>Sort Records</label>
+            <select id="sortFilter">
+                <option value="highest">Highest Latency</option>
+                <option value="lowest">Lowest Latency</option>
+                <option value="ttft">Highest TTFT</option>
+            </select>
+        </div>
+
+        <button onclick="loadRecords(1)">
+            Apply Filters
+        </button>
+
+        <button onclick="exportRecords()">
+            Export CSV
+        </button>
+
+    </div>
+
+    <hr>
+
+    <!-- SUMMARY -->
+
+    <h3>Investigation Results</h3>
+
+    <div class="dashboard-cards">
+
+        <div class="dashboard-card">
+            <h3>Matching Requests</h3>
+            <h2 id="totalRecords">0</h2>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>Detected Spikes</h3>
+            <h2 id="totalSpikes">0</h2>
+        </div>
+
+    </div>
+
+    <p id="investigationError"></p>
+
+    <hr>
+
+    <!-- DATA TABLE -->
+
+    <h3>Individual Request Records</h3>
+
+    <div class="table-container">
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Session ID</th>
+                    <th>Date</th>
+                    <th>Model</th>
+                    <th>Provider</th>
+                    <th>Duration (ms)</th>
+                    <th>TTFT (ms)</th>
+                    <th>Input Tokens</th>
+                    <th>Output Tokens</th>
+                    <th>P95 Threshold (ms)</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+
+            <tbody id="recordsTable">
+
+                <tr>
+                    <td colspan="10">Loading records...</td>
+                </tr>
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <div class="filter-container">
+
+        <button onclick="changePage(-1)">
+            Previous
+        </button>
+
+        <span id="pageInfo">Page 1</span>
+
+        <button onclick="changePage(1)">
+            Next
+        </button>
+
+    </div>
+
+</div>
+
+<script>
+
+let currentPage = 1;
+let totalPages = 1;
+
+async function loadRecords(page = 1) {
+
+    currentPage = page;
+
+    const params = new URLSearchParams({
+
+        model: document.getElementById('modelFilter').value,
+
+        provider: document.getElementById('providerFilter').value,
+
+        search: document.getElementById('searchFilter').value,
+
+        spike: document.getElementById('spikeFilter').value,
+
+        sort: document.getElementById('sortFilter').value,
+
+        page: currentPage
+
+    });
+
+    const error = document.getElementById(
+        'investigationError'
+    );
+
+    const table = document.getElementById(
+        'recordsTable'
+    );
+
+    table.innerHTML = '<tr><td colspan="10">Loading...</td></tr>';
+
+    try {
+
+        const response = await fetch(
+            `/api/latency-records?${params.toString()}`
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || 'Unable to load records.');
+        }
+
+        document.getElementById('totalRecords').textContent =
+            data.total_records.toLocaleString();
+
+        document.getElementById('totalSpikes').textContent =
+            data.total_spikes.toLocaleString();
+
+        totalPages = data.total_pages;
+
+        document.getElementById('pageInfo').textContent =
+            `Page ${currentPage} of ${totalPages}`;
+
+        if (data.records.length === 0) {
+
+            table.innerHTML =
+                '<tr><td colspan="10">No matching records found.</td></tr>';
+
+            error.textContent = '';
+
+            return;
+        }
+
+        table.innerHTML = data.records.map(record => {
+
+            const status = record.is_latency_spike
+                ? 'Latency Spike'
+                : 'Normal';
+
+            return `
+                <tr>
+                    <td>${escapeHTML(record.session_id)}</td>
+                    <td>${escapeHTML(record.day)}</td>
+                    <td>${escapeHTML(record.model)}</td>
+                    <td>${escapeHTML(record.provider)}</td>
+                    <td>${Number(record.request_duration_ms).toFixed(2)}</td>
+                    <td>${Number(record.ttft_ms).toFixed(2)}</td>
+                    <td>${record.prompt_tokens ?? 'N/A'}</td>
+                    <td>${record.completion_tokens ?? 'N/A'}</td>
+                    <td>${Number(record.model_p95_threshold_ms).toFixed(2)}</td>
+                    <td>${status}</td>
+                </tr>
+            `;
+
+        }).join('');
+
+        error.textContent = '';
+
+    } catch (err) {
+
+        error.textContent = err.message;
+
+        table.innerHTML =
+            '<tr><td colspan="10">Unable to load records.</td></tr>';
+
+    }
+
+}
+
+
+function escapeHTML(value) {
+
+    return String(value ?? '').replace(
+        /[&<>"']/g,
+        character => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        })[character]
+    );
+
+}
+
+
+function changePage(direction) {
+
+    const nextPage = currentPage + direction;
+
+    if (nextPage >= 1 && nextPage <= totalPages) {
+        loadRecords(nextPage);
+    }
+
+}
+
+
+function exportRecords() {
+
+    const params = new URLSearchParams({
+
+        model: document.getElementById('modelFilter').value,
+
+        provider: document.getElementById('providerFilter').value,
+
+        search: document.getElementById('searchFilter').value,
+
+        spike: document.getElementById('spikeFilter').value,
+
+        sort: document.getElementById('sortFilter').value
+
+    });
+
+    window.location.href =
+        `/export-latency-records?${params.toString()}`;
+
+}
+
+
+document.addEventListener(
+    'DOMContentLoaded',
+    () => loadRecords(1)
+);
+
+</script>
+
+{% endblock %}

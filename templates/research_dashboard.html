@@ -1,0 +1,213 @@
+
+{% extends 'base.html' %}
+
+{% block content %}
+
+<div class="research-container">
+
+    <h2>Inference Latency Research Dashboard</h2>
+
+    <p>
+        AIP-01 | LLM Inference Latency Analysis
+    </p>
+
+    <hr>
+
+    <!-- OVERVIEW CARDS -->
+
+    <div class="dashboard-cards">
+
+        <div class="dashboard-card">
+            <h3>Total Requests</h3>
+            <h2>{{ "{:,}".format(total_requests) }}</h2>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>Latency Spikes</h3>
+            <h2>{{ "{:,}".format(total_spikes) }}</h2>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>Spike Percentage</h3>
+            <h2>{{ "%.2f"|format(spike_percentage) }}%</h2>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>Models Analyzed</h3>
+            <h2>{{ total_models }}</h2>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>Providers</h3>
+            <h2>{{ total_providers }}</h2>
+        </div>
+
+    </div>
+
+    <hr>
+
+    <!-- MODEL ANALYSIS -->
+
+    <h2>Latency Analysis by Model</h2>
+
+    <div class="table-container">
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Model</th>
+                    <th>Requests</th>
+                    <th>Average Latency (ms)</th>
+                    <th>Median Latency (ms)</th>
+                    <th>P95 Latency (ms)</th>
+                    <th>Latency Spikes</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for row in model_data %}
+                <tr>
+                    <td>{{ row.model }}</td>
+                    <td>{{ row.total_requests }}</td>
+                    <td>{{ "%.2f"|format(row.average_latency_ms) }}</td>
+                    <td>{{ "%.2f"|format(row.median_latency_ms) }}</td>
+                    <td>{{ "%.2f"|format(row.p95_latency_ms) }}</td>
+                    <td>{{ row.latency_spikes }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <hr>
+
+    <!-- PROVIDER ANALYSIS -->
+
+    <h2>Provider Performance Comparison</h2>
+
+    <div class="table-container">
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Provider</th>
+                    <th>Requests</th>
+                    <th>Average Latency (ms)</th>
+                    <th>Median Latency (ms)</th>
+                    <th>P95 Latency (ms)</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for row in provider_data %}
+                <tr>
+                    <td>{{ row.provider }}</td>
+                    <td>{{ row.request_count }}</td>
+                    <td>{{ "%.2f"|format(row.average_duration_ms) }}</td>
+                    <td>{{ "%.2f"|format(row.median_duration_ms) }}</td>
+                    <td>{{ "%.2f"|format(row.p95_duration_ms) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <hr>
+
+    <!-- RESEARCH GRAPHS -->
+
+    <h2>Research Visualizations</h2>
+
+    <div class="research-graphs">
+
+        <div class="graph-card">
+            <h3>Request Latency Distribution</h3>
+
+            <img
+                src="{{ url_for(
+                    'research_graph',
+                    filename='latency_distribution.png'
+                ) }}"
+                alt="Request Latency Distribution"
+            >
+        </div>
+
+        <div class="graph-card">
+            <h3>Model Latency Comparison</h3>
+
+            <img
+                src="{{ url_for(
+                    'research_graph',
+                    filename='model_latency_comparison.png'
+                ) }}"
+                alt="Model Latency Comparison"
+            >
+        </div>
+
+        <div class="graph-card">
+            <h3>Time to First Token Distribution</h3>
+
+            <img
+                src="{{ url_for(
+                    'research_graph',
+                    filename='ttft_distribution.png'
+                ) }}"
+                alt="TTFT Distribution"
+            >
+        </div>
+
+    </div>
+
+    <hr>
+
+    <!-- LATENCY SPIKE RECORDS -->
+
+    <h2>Detected Latency Spikes</h2>
+
+    <p>Top 10 requests with the highest request duration.</p>
+
+    <div class="table-container">
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Model</th>
+                    <th>Provider</th>
+                    <th>Request Duration (ms)</th>
+                    <th>TTFT (ms)</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for row in spike_data %}
+                <tr>
+                    <td>{{ row.model }}</td>
+                    <td>{{ row.provider }}</td>
+                    <td>{{ "%.2f"|format(row.request_duration_ms) }}</td>
+                    <td>{{ "%.2f"|format(row.ttft_ms) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <hr>
+
+    <h2>Research Information</h2>
+
+    <p>
+        This dashboard presents statistical findings from
+        the FreeInference Agentic Trace dataset.
+        Latency spikes are initially identified using
+        model-specific 95th percentile thresholds.
+    </p>
+
+</div>
+
+{% endblock %}

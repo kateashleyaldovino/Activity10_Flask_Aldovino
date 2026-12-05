@@ -1,0 +1,252 @@
+
+{% extends 'base.html' %}
+
+{% block content %}
+
+<div class="research-container">
+
+    <h2>Interactive Inference Latency Analysis</h2>
+
+    <p>AIP-01 | Dynamic LLM Performance Analytics</p>
+
+    <hr>
+
+    <!-- FILTERS -->
+
+    <h3>Research Filters</h3>
+
+    <div class="filter-container">
+
+        <div>
+            <label for="modelFilter">Select Model</label>
+
+            <select id="modelFilter">
+                <option value="All">All Models</option>
+
+                {% for model in models %}
+                <option value="{{ model }}">{{ model }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div>
+            <label for="providerFilter">Select Provider</label>
+
+            <select id="providerFilter">
+                <option value="All">All Providers</option>
+
+                {% for provider in providers %}
+                <option value="{{ provider }}">{{ provider }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <button onclick="loadResearchData()">
+            Apply Filters
+        </button>
+
+    </div>
+
+    <hr>
+
+    <!-- STATISTICS -->
+
+    <h3>Filtered Research Statistics</h3>
+
+    <div class="dashboard-cards">
+
+        <div class="dashboard-card">
+            <h3>Total Requests</h3>
+            <h2 id="totalRequests">Loading...</h2>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>Average Latency</h3>
+            <h2 id="averageLatency">Loading...</h2>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>Median Latency</h3>
+            <h2 id="medianLatency">Loading...</h2>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>P95 Latency</h3>
+            <h2 id="p95Latency">Loading...</h2>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>Average TTFT</h3>
+            <h2 id="averageTTFT">Loading...</h2>
+        </div>
+
+    </div>
+
+    <p id="errorMessage"></p>
+
+    <hr>
+
+    <!-- REQUEST LATENCY DISTRIBUTION -->
+
+    <h3>Request Latency Distribution</h3>
+
+    <div id="latencyChart" style="width:100%; height:450px;"></div>
+
+    <hr>
+
+    <!-- TTFT DISTRIBUTION -->
+
+    <h3>Time to First Token Distribution</h3>
+
+    <div id="ttftChart" style="width:100%; height:450px;"></div>
+
+    <hr>
+
+    <!-- MODEL COMPARISON -->
+
+    <h3>Model Latency Comparison</h3>
+
+    <div id="modelChart" style="width:100%; height:450px;"></div>
+
+</div>
+
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+
+<script>
+
+async function loadResearchData() {
+
+    const model = document.getElementById('modelFilter').value;
+    const provider = document.getElementById('providerFilter').value;
+
+    const errorMessage = document.getElementById('errorMessage');
+
+    errorMessage.textContent = 'Loading research data...';
+
+    try {
+
+        const url = `/api/interactive-latency?model=${encodeURIComponent(model)}&provider=${encodeURIComponent(provider)}`;
+
+        const response = await fetch(url);
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || 'Unable to load data.');
+        }
+
+        const stats = data.statistics;
+
+        // Update statistics
+
+        document.getElementById('totalRequests').textContent =
+            stats.total_requests.toLocaleString();
+
+        document.getElementById('averageLatency').textContent =
+            stats.average_latency.toLocaleString() + ' ms';
+
+        document.getElementById('medianLatency').textContent =
+            stats.median_latency.toLocaleString() + ' ms';
+
+        document.getElementById('p95Latency').textContent =
+            stats.p95_latency.toLocaleString() + ' ms';
+
+        document.getElementById('averageTTFT').textContent =
+            stats.average_ttft.toLocaleString() + ' ms';
+
+        errorMessage.textContent = '';
+
+        // Request latency histogram
+
+        Plotly.react(
+            'latencyChart',
+            [{
+                x: data.chart_data.request_duration,
+                type: 'histogram',
+                name: 'Request Duration',
+                marker: {
+                    color: '#315b91'
+                }
+            }],
+            {
+                title: 'LLM Request Latency Distribution',
+                xaxis: {
+                    title: 'Request Duration (ms)'
+                },
+                yaxis: {
+                    title: 'Number of Requests'
+                }
+            },
+            {responsive: true}
+        );
+
+        // TTFT histogram
+
+        Plotly.react(
+            'ttftChart',
+            [{
+                x: data.chart_data.ttft,
+                type: 'histogram',
+                name: 'TTFT',
+                marker: {
+                    color: '#4c8b78'
+                }
+            }],
+            {
+                title: 'Time to First Token Distribution',
+                xaxis: {
+                    title: 'TTFT (ms)'
+                },
+                yaxis: {
+                    title: 'Number of Requests'
+                }
+            },
+            {responsive: true}
+        );
+
+        // Model comparison
+
+        Plotly.react(
+            'modelChart',
+            [
+                {
+                    x: data.model_comparison.models,
+                    y: data.model_comparison.average,
+                    type: 'bar',
+                    name: 'Average Latency'
+                },
+                {
+                    x: data.model_comparison.models,
+                    y: data.model_comparison.median,
+                    type: 'bar',
+                    name: 'Median Latency'
+                }
+            ],
+            {
+                title: 'Average and Median Latency by Model',
+                xaxis: {
+                    title: 'AI Model'
+                },
+                yaxis: {
+                    title: 'Latency (ms)'
+                },
+                barmode: 'group'
+            },
+            {responsive: true}
+        );
+
+    } catch (error) {
+
+        errorMessage.textContent = error.message;
+
+        console.error(error);
+
+    }
+
+}
+
+document.addEventListener('DOMContentLoaded', loadResearchData);
+
+</script>
+
+{% endblock %}

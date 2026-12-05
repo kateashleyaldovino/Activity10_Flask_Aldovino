@@ -1,0 +1,509 @@
+
+{% extends 'base.html' %}
+
+{% block content %}
+
+<div class="research-container">
+
+    <h2>Research Reporting and Presentation</h2>
+
+    <p>AIP-01 | LLM Performance Research Analysis</p>
+
+    <div style="text-align: right; margin: 20px 0;">
+    <a href="{{ url_for('download_research_report') }}"
+       style="background-color: #243b64;
+              color: white;
+              padding: 12px 20px;
+              text-decoration: none;
+              border-radius: 6px;
+              font-weight: bold;">
+        Download PDF
+    </a>
+</div>
+
+    <hr>
+
+    <h3>1. Automated Statistical Findings</h3>
+
+    <p>
+        This section presents the statistical results
+        generated from the processed LLM request dataset.
+    </p>
+
+    <div class="dashboard-cards">
+
+        <div class="dashboard-card">
+            <h3>Total Requests</h3>
+            <h2 id="totalRequests">Loading...</h2>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>Average Latency</h3>
+            <h2 id="averageLatency">Loading...</h2>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>Median Latency</h3>
+            <h2 id="medianLatency">Loading...</h2>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>Latency Spikes</h3>
+            <h2 id="totalSpikes">Loading...</h2>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>P95 Latency</h3>
+            <h2 id="p95Latency">Loading...</h2>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>P99 Latency</h3>
+            <h2 id="p99Latency">Loading...</h2>
+        </div>
+
+    </div>
+
+    <h3>Overall Statistical Summary</h3>
+
+    <div class="table-container">
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Measurement</th>
+                    <th>Result</th>
+                </tr>
+            </thead>
+
+            <tbody id="statisticsTable">
+                <tr>
+                    <td colspan="2">Loading statistics...</td>
+                </tr>
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <hr>
+
+    <h3>2. Model Performance Comparison</h3>
+
+    <p>
+        The following table compares latency performance
+        across the different AI models.
+    </p>
+
+    <div class="table-container">
+
+        <table>
+            <thead>
+                <tr>
+                    <th>AI Model</th>
+                    <th>Requests</th>
+                    <th>Average Latency (ms)</th>
+                    <th>Median Latency (ms)</th>
+                    <th>P95 (ms)</th>
+                    <th>Average TTFT (ms)</th>
+                    <th>Spikes</th>
+                </tr>
+            </thead>
+
+            <tbody id="modelTable">
+                <tr>
+                    <td colspan="7">Loading model comparison...</td>
+                </tr>
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <hr>
+
+    <h3>3. Provider Performance Comparison</h3>
+
+    <div class="table-container">
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Provider</th>
+                    <th>Requests</th>
+                    <th>Average Latency (ms)</th>
+                    <th>Median Latency (ms)</th>
+                    <th>P95 (ms)</th>
+                    <th>Average TTFT (ms)</th>
+                    <th>Spikes</th>
+                </tr>
+            </thead>
+
+            <tbody id="providerTable">
+                <tr>
+                    <td colspan="7">Loading provider comparison...</td>
+                </tr>
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <hr>
+
+    <h3>4. Research Methodology</h3>
+
+    <p>
+        This study uses a quantitative descriptive approach
+        to examine the latency and token usage of Large
+        Language Model (LLM) requests.
+    </p>
+
+    <p><strong>Data Source:</strong></p>
+
+    <p>
+        The analysis uses the processed_requests.csv dataset,
+        containing records collected from May 17 to May 23, 2026.
+    </p>
+
+    <p><strong>Research Variables:</strong></p>
+
+    <ul>
+        <li>Request duration (milliseconds)</li>
+        <li>Time to First Token (TTFT)</li>
+        <li>Input and output token usage</li>
+        <li>AI model</li>
+        <li>Provider</li>
+        <li>Latency spike classification</li>
+    </ul>
+
+    <p><strong>Statistical Methods:</strong></p>
+
+    <ul>
+        <li>Mean – measures average request latency.</li>
+        <li>Median – identifies the middle latency value.</li>
+        <li>95th percentile – measures the latency below which 95% of observations fall.</li>
+        <li>99th percentile – measures the latency below which 99% of observations fall.</li>
+        <li>Frequency and percentage – summarize latency spikes.</li>
+        <li>Group comparison – compares performance by model and provider.</li>
+    </ul>
+
+    <p>
+        Latency spikes are identified when a request's
+        duration exceeds the P95 latency threshold of
+        its corresponding AI model. Thresholds are
+        calculated using all valid records for each model.
+    </p>
+
+    <hr>
+
+    <h3>5. Results and Discussion</h3>
+
+    <div id="researchDiscussion">
+        Loading research findings...
+    </div>
+
+    <hr>
+
+    <h3>6. Conclusions and Recommendations</h3>
+
+    <div id="researchConclusion">
+        Loading conclusions...
+    </div>
+
+    <hr>
+
+    <p>
+        <strong>Research Reporting System</strong><br>
+        AIP-01 | Automated LLM Performance Analysis
+    </p>
+
+    <p id="reportError" style="color: #b42318;"></p>
+
+</div>
+
+<script>
+
+function formatNumber(value, decimals = 2) {
+
+    return Number(value).toLocaleString(
+        'en-US',
+        {
+            minimumFractionDigits: decimals,
+            maximumFractionDigits: decimals
+        }
+    );
+
+}
+
+
+function escapeHTML(value) {
+
+    return String(value ?? '').replace(
+        /[&<>"']/g,
+        character => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        })[character]
+    );
+
+}
+
+
+async function loadResearchReport() {
+
+    try {
+
+        const response = await fetch(
+            '/api/research-findings'
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                data.error || 'Unable to load research findings.'
+            );
+        }
+
+        const stats = data.statistics;
+
+        // SUMMARY CARDS
+
+        document.getElementById(
+            'totalRequests'
+        ).textContent = stats.total_requests.toLocaleString();
+
+        document.getElementById(
+            'averageLatency'
+        ).textContent = formatNumber(
+            stats.average_latency_ms
+        ) + ' ms';
+
+        document.getElementById(
+            'medianLatency'
+        ).textContent = formatNumber(
+            stats.median_latency_ms
+        ) + ' ms';
+
+        document.getElementById(
+            'totalSpikes'
+        ).textContent = stats.total_latency_spikes.toLocaleString();
+
+        document.getElementById(
+            'p95Latency'
+        ).textContent = formatNumber(
+            stats.p95_latency_ms
+        ) + ' ms';
+
+        document.getElementById(
+            'p99Latency'
+        ).textContent = formatNumber(
+            stats.p99_latency_ms
+        ) + ' ms';
+
+
+        // OVERALL STATISTICS TABLE
+
+        const statistics = [
+
+            ['Total Requests', stats.total_requests.toLocaleString()],
+            ['Unique Sessions', stats.total_sessions.toLocaleString()],
+            ['Number of AI Models', stats.total_models],
+            ['Number of Providers', stats.total_providers],
+            ['Average Latency', formatNumber(stats.average_latency_ms) + ' ms'],
+            ['Median Latency', formatNumber(stats.median_latency_ms) + ' ms'],
+            ['P95 Latency', formatNumber(stats.p95_latency_ms) + ' ms'],
+            ['P99 Latency', formatNumber(stats.p99_latency_ms) + ' ms'],
+            ['Average TTFT', formatNumber(stats.average_ttft_ms) + ' ms'],
+            ['Average Input Tokens', formatNumber(stats.average_input_tokens)],
+            ['Average Output Tokens', formatNumber(stats.average_output_tokens)],
+            ['Total Input Tokens', stats.total_input_tokens.toLocaleString()],
+            ['Total Output Tokens', stats.total_output_tokens.toLocaleString()],
+            ['Latency Spikes', stats.total_latency_spikes.toLocaleString()],
+            ['Spike Percentage', formatNumber(stats.spike_percentage) + '%'],
+            ['Start Date', stats.start_date],
+            ['End Date', stats.end_date]
+
+        ];
+
+        document.getElementById(
+            'statisticsTable'
+        ).innerHTML = statistics.map(item => `
+            <tr>
+                <td>${escapeHTML(item[0])}</td>
+                <td>${escapeHTML(item[1])}</td>
+            </tr>
+        `).join('');
+
+
+        // MODEL COMPARISON
+
+        document.getElementById(
+            'modelTable'
+        ).innerHTML = data.model_comparison.map(model => `
+            <tr>
+                <td>${escapeHTML(model.name)}</td>
+                <td>${model.total_requests.toLocaleString()}</td>
+                <td>${formatNumber(model.average_latency_ms)}</td>
+                <td>${formatNumber(model.median_latency_ms)}</td>
+                <td>${formatNumber(model.p95_latency_ms)}</td>
+                <td>${formatNumber(model.average_ttft_ms)}</td>
+                <td>${model.latency_spikes.toLocaleString()}</td>
+            </tr>
+        `).join('');
+
+
+        // PROVIDER COMPARISON
+
+        document.getElementById(
+            'providerTable'
+        ).innerHTML = data.provider_comparison.map(provider => `
+            <tr>
+                <td>${escapeHTML(provider.name)}</td>
+                <td>${provider.total_requests.toLocaleString()}</td>
+                <td>${formatNumber(provider.average_latency_ms)}</td>
+                <td>${formatNumber(provider.median_latency_ms)}</td>
+                <td>${formatNumber(provider.p95_latency_ms)}</td>
+                <td>${formatNumber(provider.average_ttft_ms)}</td>
+                <td>${provider.latency_spikes.toLocaleString()}</td>
+            </tr>
+        `).join('');
+
+
+        // AUTOMATED DISCUSSION
+
+        const slowestModel = [...data.model_comparison].sort(
+            (a, b) => b.average_latency_ms - a.average_latency_ms
+        )[0];
+
+        const highestSpikeModel = [...data.model_comparison].sort(
+            (a, b) => b.latency_spikes - a.latency_spikes
+        )[0];
+
+        const slowestProvider = [...data.provider_comparison].sort(
+            (a, b) => b.average_latency_ms - a.average_latency_ms
+        )[0];
+
+        document.getElementById(
+            'researchDiscussion'
+        ).innerHTML = `
+
+            <p>
+                A total of <strong>${stats.total_requests.toLocaleString()}</strong>
+                valid LLM requests from
+                <strong>${escapeHTML(stats.start_date)}</strong>
+                to <strong>${escapeHTML(stats.end_date)}</strong>
+                were included in the analysis.
+            </p>
+
+            <p>
+                The overall average request latency was
+                <strong>${formatNumber(stats.average_latency_ms)} ms</strong>,
+                while the median was
+                <strong>${formatNumber(stats.median_latency_ms)} ms</strong>.
+                The P95 and P99 latency values were
+                <strong>${formatNumber(stats.p95_latency_ms)} ms</strong>
+                and <strong>${formatNumber(stats.p99_latency_ms)} ms</strong>,
+                respectively.
+            </p>
+
+            <p>
+                The analysis identified
+                <strong>${stats.total_latency_spikes.toLocaleString()}</strong>
+                latency spikes, representing
+                <strong>${formatNumber(stats.spike_percentage)}%</strong>
+                of valid requests.
+            </p>
+
+            <p>
+                Among the models, <strong>${escapeHTML(slowestModel.name)}</strong>
+                recorded the highest average latency at
+                <strong>${formatNumber(slowestModel.average_latency_ms)} ms</strong>.
+                Meanwhile, <strong>${escapeHTML(highestSpikeModel.name)}</strong>
+                had the highest number of detected spikes, with
+                <strong>${highestSpikeModel.latency_spikes.toLocaleString()}</strong>.
+            </p>
+
+            <p>
+                Among the providers, <strong>${escapeHTML(slowestProvider.name)}</strong>
+                recorded the highest average latency at
+                <strong>${formatNumber(slowestProvider.average_latency_ms)} ms</strong>.
+            </p>
+
+        `;
+
+
+        // AUTOMATED CONCLUSION
+
+        document.getElementById(
+            'researchConclusion'
+        ).innerHTML = `
+
+            <p>
+                Based on the analyzed records, LLM request latency
+                varies across models and providers. The overall
+                average latency was
+                <strong>${formatNumber(stats.average_latency_ms)} ms</strong>,
+                and ${formatNumber(stats.spike_percentage)}% of valid
+                requests exceeded their respective model-specific
+                P95 latency thresholds.
+            </p>
+
+            <p>
+                The results indicate that performance should be
+                evaluated using multiple measures, including average
+                latency, median latency, TTFT, and percentile values,
+                rather than relying on a single measurement.
+            </p>
+
+            <p><strong>Recommendations:</strong></p>
+
+            <ul>
+                <li>
+                    Monitor latency spikes regularly to identify
+                    unusual performance patterns.
+                </li>
+                <li>
+                    Compare models and providers using consistent
+                    performance measurements.
+                </li>
+                <li>
+                    Examine TTFT and token usage alongside request duration.
+                </li>
+                <li>
+                    Conduct further analysis using larger datasets
+                    and additional observation periods.
+                </li>
+            </ul>
+
+            <p>
+                These findings describe the observed dataset and
+                do not independently establish the causes of
+                performance differences.
+            </p>
+
+        `;
+
+    } catch (error) {
+
+        document.getElementById(
+            'reportError'
+        ).textContent = error.message;
+
+    }
+
+}
+
+
+document.addEventListener(
+    'DOMContentLoaded',
+    loadResearchReport
+);
+
+</script>
+
+{% endblock %}

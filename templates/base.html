@@ -17,8 +17,14 @@
         <a href="{{ url_for('about') }}">About</a>
         <a href="{{ url_for('contact') }}">Contact</a>
 
-        {% if current_user.is_authenticated %}
+      {% if current_user.is_authenticated %}
             <a href="{{ url_for('students') }}">Students</a>
+            <a href="{{ url_for('research_dashboard') }}">Research Dashboard</a>
+            <a href="{{ url_for('interactive_research') }}">Interactive Analytics</a>
+            <a href="{{ url_for('latency_investigation') }}">Latency Investigation</a>
+            <a href="{{ url_for('research_report') }}">
+    Research Report
+</a>
             <a href="{{ url_for('logout') }}">Logout</a>
         {% else %}
             <a href="{{ url_for('login') }}">Login</a>
@@ -48,3 +54,4 @@
 <footer style="text-align:center; padding: 10px;">
     © 2025 Flask Activity
 </footer>
+
